@@ -48,12 +48,15 @@
           <i class="fa-solid fa-train"></i>
         </div>
         <div>
-          <h1 id="headerTitle" class="text-sm sm:text-base md:text-lg font-bold tracking-tight">Калькулятор обліку часу та палива</h1>
-          <p id="headerSubtitle" class="text-[11px] text-slate-300 transition-all duration-200">Гарячий/холодний простій, маневри, рух та акумулятор палива з густиною</p>
+          <h1 id="headerTitle" class="text-sm sm:text-base md:text-lg font-bold tracking-tight">Калькулятор обліку часу та палива
+            <span id="stagingBadge" class="hidden text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded-md">STAGING</span>
+          </h1>
+          <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-300 transition-all duration-200">Гарячий/холодний простій, маневри, рух та акумулятор палива з густиною</p>
+          <p id="headerTrip" class="text-xs font-semibold text-amber-300 break-words"></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div id="headerTripActions" class="flex items-center gap-2 shrink-0">
         <button id="copySummaryBtn" class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl font-medium shadow-sm">
           <i class="fa-regular fa-copy"></i>
           <span>Копіювати звіт</span>
@@ -70,17 +73,24 @@
 
     <!-- Tab Navigation Header -->
     <div class="flex items-center justify-between border-b border-slate-200/80 pb-3 gap-3 flex-wrap">
-      <nav class="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-200/70 rounded-2xl" aria-label="Вкладки">
+      <nav class="flex flex-wrap items-center gap-1 sm:gap-2 p-1.5 bg-slate-200/70 rounded-2xl" aria-label="Вкладки">
         <button id="navTabShift" type="button" onclick="switchMainTab('shift')"
           class="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-950">
           <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
-          <span>Облік зміни та часу</span>
+          <span class="sm:hidden">Зміна</span>
+          <span class="hidden sm:inline">Облік зміни та часу</span>
         </button>
         <button id="navTabRoute" type="button" onclick="switchMainTab('route')"
           class="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60">
           <i class="fa-solid fa-route text-amber-600"></i>
-          <span>Витрата на перегоні</span>
-          <span class="inline-flex text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded-md">Нове</span>
+          <span class="sm:hidden">Перегін</span>
+          <span class="hidden sm:inline">Витрата на перегоні</span>
+        </button>
+        <button id="navTabArchive" type="button" onclick="switchMainTab('archive')">
+          <i class="fa-solid fa-box-archive text-emerald-600"></i>
+          <span>Архів</span>
+          <span id="archiveCount" class="text-[11px] font-mono text-slate-500">0</span>
+          <span id="archiveBackupDot" class="hidden w-2 h-2 rounded-full bg-amber-500" title="Давно не було резервної копії"></span>
         </button>
       </nav>
 
@@ -92,7 +102,39 @@
       </div>
     </div>
 
-    <!-- GLOBAL FUEL PARAMETERS BAR -->
+    <div id="tripControls" class="space-y-6">
+
+    <!-- OPEN TRIP -->
+    <section class="bg-white rounded-3xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex flex-wrap items-end gap-3">
+      <div class="w-full sm:w-auto">
+        <label for="tripDate" class="block text-xs font-semibold text-slate-600 mb-1">
+          Дата
+          <span id="tripPastBadge" class="hidden ml-1 text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">не сьогодні</span>
+        </label>
+        <input type="date" id="tripDate" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+      </div>
+      <div class="w-full sm:w-44">
+        <label for="tripLoco" class="block text-xs font-semibold text-slate-600 mb-1">№ локомотива</label>
+        <input type="text" id="tripLoco" list="locoOptions" maxlength="40" autocomplete="off" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <datalist id="locoOptions"></datalist>
+      </div>
+      <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
+        <label for="tripName" class="block text-xs font-semibold text-slate-600 mb-1">Назва маршруту (необов'язково)</label>
+        <input type="text" id="tripName" maxlength="80" autocomplete="off" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div class="flex gap-2 w-full sm:w-auto">
+        <button type="button" id="newTripBtn" class="flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Новий маршрут</span>
+        </button>
+        <button type="button" id="duplicateTripBtn" class="flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 rounded-xl transition flex items-center justify-center gap-2">
+          <i class="fa-regular fa-clone"></i>
+          <span>Дублювати</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- FUEL PARAMETERS BAR -->
     <section class="bg-white rounded-3xl p-3.5 sm:p-4 border border-amber-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3.5">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
@@ -100,7 +142,7 @@
         </div>
         <div>
           <div class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2 flex-wrap">
-            <span>Густина палива (глобальний параметр):</span>
+            <span>Густина палива (для цього маршруту):</span>
             <span id="densityFormulaText" class="text-xs text-amber-700 font-mono font-medium">Об'єм (л) = Маса (кг) / ρ</span>
           </div>
           <p class="text-[11px] text-slate-500">Використовується для взаємного перерахунку між вагою та об'ємом для інтервалів, акумулятора та перегонів</p>
@@ -133,6 +175,9 @@
         </div>
       </div>
     </section>
+
+    </div>
+    <!-- END TRIP CONTROLS -->
 
     <!-- TAB 1: SHIFT & TIME TRACKING -->
     <div id="tabContentShift" class="space-y-6">
@@ -796,7 +841,7 @@
                 </button>
                 <button type="button" id="routeSaveToHistoryBtn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 hover:text-white font-semibold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 border border-slate-700">
                   <i class="fa-regular fa-bookmark"></i>
-                  <span>Зберегти рейс</span>
+                  <span>Зберегти розрахунок</span>
                 </button>
               </div>
             </div>
@@ -891,7 +936,7 @@
             </div>
 
             <div id="routeEmptyHistory" class="py-4 text-center text-slate-400 text-xs">
-              Збережених ділянок ще немає.<br>Натисніть «Зберегти рейс» або «Додати до акумулятора».
+              Збережених ділянок ще немає.<br>Натисніть «Зберегти розрахунок» або «Додати до акумулятора».
             </div>
           </div>
 
@@ -902,6 +947,55 @@
     </div>
     <!-- END TAB 2 -->
 
+    <!-- TAB 3: TRIPS ARCHIVE -->
+    <div id="tabContentArchive" class="space-y-6 hidden">
+      <section class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" id="archivePrevBtn" aria-label="Попередній місяць" class="w-10 h-10 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-chevron-left"></i></button>
+            <h2 id="archiveMonthLabel" class="text-base font-bold text-slate-900 w-36 text-center"></h2>
+            <button type="button" id="archiveNextBtn" aria-label="Наступний місяць" class="w-10 h-10 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-chevron-right"></i></button>
+            <button type="button" id="archiveTodayBtn" class="hidden px-2 py-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800">Цей місяць</button>
+          </div>
+          <button type="button" id="archiveNewTripBtn" class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Новий маршрут</span>
+          </button>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+          <div>
+            <dt class="text-xs text-slate-500">Маршрутів</dt>
+            <dd class="text-lg font-black text-slate-900"><span id="archiveSumTrips">0</span> <span id="archiveSumDays" class="text-xs font-medium text-slate-500"></span></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Час</dt>
+            <dd id="archiveSumTime" class="text-lg font-black text-slate-900"></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Паливо</dt>
+            <dd class="text-lg font-black text-amber-700"><span id="archiveSumFuel"></span> <span id="archiveSumFuelLitres" class="text-xs font-medium text-slate-500"></span></dd>
+          </div>
+        </dl>
+
+        <div id="archiveList" class="space-y-5"></div>
+        <p id="archiveEmpty" class="py-8 text-center text-sm text-slate-500">За цей місяць маршрутів немає. Маршрут з'явиться тут, щойно ви внесете перші дані.</p>
+      </section>
+
+      <section class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Резервна копія</h2>
+        <p class="text-xs text-slate-500 max-w-2xl">Маршрути зберігаються лише в цьому браузері й зникнуть, якщо очистити його дані. Час від часу зберігайте архів у файл; з файлу його можна відновити тут або на іншому пристрої.</p>
+        <p id="backupStatus"></p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="backupBtn" class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-700 active:scale-95 text-white rounded-xl transition">Зберегти у файл</button>
+          <button type="button" id="restoreBtn" class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 rounded-xl transition">Відновити з файлу</button>
+          <button type="button" id="backupNewFileBtn" class="hidden px-2 py-2.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800">Зберегти в інший файл</button>
+          <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden">
+        </div>
+      </section>
+    </div>
+    <!-- END TAB 3 -->
+
   </main>
 
   <!-- MODALS & TOAST NOTIFICATIONS -->
@@ -911,8 +1005,8 @@
       <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
-      <h3 class="text-base font-bold text-slate-800 mb-1">Очистити всі дані?</h3>
-      <p class="text-xs text-slate-500 mb-5">Буде скинуто весь облік часу (всі інтервали) та історію палива. Продовжити?</p>
+      <h3 class="text-base font-bold text-slate-800 mb-1">Очистити відкритий маршрут?</h3>
+      <p class="text-xs text-slate-500 mb-5">Буде видалено всі інтервали та операції з паливом цього маршруту. Інші маршрути в архіві не зміняться.</p>
       <div class="grid grid-cols-2 gap-2.5">
         <button id="cancelClearAllBtn" type="button" class="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-xl transition">
           Скасувати
@@ -940,6 +1034,15 @@
           Скинути паливо
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: generic choice -->
+  <div id="choiceModal" role="dialog" aria-modal="true" aria-labelledby="choiceModalTitle" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 text-center">
+      <h3 id="choiceModalTitle" class="text-base font-bold text-slate-800 mb-1"></h3>
+      <p id="choiceModalText" class="text-xs text-slate-500 mb-5 break-words"></p>
+      <div id="choiceModalButtons" class="space-y-2"></div>
     </div>
   </div>
 
@@ -982,11 +1085,40 @@
       }
     };
 
-    // State
+    // The staging copy lives on the same origin as the live page and would share its localStorage,
+    // so all of its keys get a prefix
+    const IS_STAGING = location.pathname.includes('/staging/');
+    const STORAGE_PREFIX = IS_STAGING ? 'staging_' : '';
+    const storage = {
+      get: key => {
+        try {
+          return localStorage.getItem(STORAGE_PREFIX + key);
+        } catch (e) {
+          return null; // storage blocked by the browser
+        }
+      },
+      set: (key, value) => localStorage.setItem(STORAGE_PREFIX + key, value),
+      remove: key => {
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + key);
+        } catch (e) {}
+      }
+    };
+
+    function normalizeUnit(value, fallback = 'кг') {
+      return value === 'кг' || value === 'л' ? value : fallback;
+    }
+
+    function normalizeDensity(value) {
+      const density = parseFloat(value);
+      return density > 0.1 && density < 2.5 ? density : 0.840; // Default diesel density (kg/l)
+    }
+
+    // State of the open trip (its date, name and locomotive are in currentTrip)
     let records = [];
     let fuelRecords = [];
-    let fuelUnit = 'кг'; // Default: 'кг'
-    let fuelDensity = 0.840; // Default diesel density (kg/l)
+    let fuelUnit = 'кг';
+    let fuelDensity = 0.840;
 
     // Quick-add form: fuel input mode ('total' | 'rate') and hourly rate, remembered per category
     const intervalFuelSettings = {
@@ -996,37 +1128,31 @@
       movement: { mode: 'total', rate: '' }
     };
 
-    // Load from localStorage
     try {
-      const savedTime = localStorage.getItem('rail_time_calculator_data');
-      if (savedTime) records = JSON.parse(savedTime);
-
-      const savedFuel = localStorage.getItem('rail_fuel_calculator_data');
-      if (savedFuel) fuelRecords = JSON.parse(savedFuel);
-
-      const savedUnit = localStorage.getItem('rail_fuel_unit');
-      if (savedUnit) fuelUnit = savedUnit;
-
-      const savedDensity = localStorage.getItem('rail_fuel_density');
-      if (savedDensity && !isNaN(parseFloat(savedDensity))) {
-        fuelDensity = parseFloat(savedDensity);
-      }
-
-      const savedIntervalFuel = JSON.parse(localStorage.getItem('rail_interval_fuel_settings') || '{}');
+      // Rates saved before they had their own unit are in the unit selected back then
+      const legacyUnit = normalizeUnit(storage.get('rail_fuel_unit'));
+      const savedIntervalFuel = JSON.parse(storage.get('rail_interval_fuel_settings') || '{}');
       Object.keys(intervalFuelSettings).forEach(cat => {
-        Object.assign(intervalFuelSettings[cat], savedIntervalFuel?.[cat]);
+        Object.assign(intervalFuelSettings[cat], { unit: legacyUnit }, savedIntervalFuel?.[cat]);
       });
     } catch (e) {
       console.warn('Storage retrieval error', e);
     }
+    saveIntervalFuelSettings();
 
-    function saveState() {
+    function saveIntervalFuelSettings() {
       try {
-        localStorage.setItem('rail_time_calculator_data', JSON.stringify(records));
-        localStorage.setItem('rail_fuel_calculator_data', JSON.stringify(fuelRecords));
-        localStorage.setItem('rail_fuel_unit', fuelUnit);
-        localStorage.setItem('rail_fuel_density', fuelDensity.toString());
-        localStorage.setItem('rail_interval_fuel_settings', JSON.stringify(intervalFuelSettings));
+        storage.set('rail_interval_fuel_settings', JSON.stringify(intervalFuelSettings));
+      } catch (e) {
+        console.warn('Could not save to localStorage', e);
+      }
+    }
+
+    // The last unit and density chosen by hand are the defaults for new trips
+    function saveFuelDefaults() {
+      try {
+        storage.set('rail_fuel_unit', fuelUnit);
+        storage.set('rail_fuel_density', fuelDensity.toString());
       } catch (e) {
         console.warn('Could not save to localStorage', e);
       }
@@ -1094,12 +1220,23 @@
     }
 
     // FUEL LOGIC & CONVERSIONS
+    // Every amount keeps the unit it was entered in, so switching units never changes stored data
+    function convertFuel(amount, from, to, density) {
+      if (from === to) return amount;
+      return to === 'кг' ? amount * density : amount / density;
+    }
+
+    // Amount in the currently selected unit, rounded for display
+    function displayFuel(amount, unit) {
+      return Math.round(convertFuel(amount, unit, fuelUnit, fuelDensity) * 100) / 100;
+    }
+
     function getIntervalsFuel() {
-      return records.reduce((sum, r) => sum + (Number(r.fuel) || 0), 0);
+      return records.reduce((sum, r) => sum + convertFuel(r.fuel, r.unit, fuelUnit, fuelDensity), 0);
     }
 
     function getAccumulatorFuel() {
-      return fuelRecords.reduce((sum, item) => sum + item.amount, 0);
+      return fuelRecords.reduce((sum, r) => sum + convertFuel(r.amount, r.unit, fuelUnit, fuelDensity), 0);
     }
 
     function getTotalFuel() {
@@ -1127,7 +1264,7 @@
       };
     }
 
-    function addFuelRecord(amount, note = '') {
+    function addFuelRecord(amount, note = '', unit = fuelUnit) {
       if (isNaN(amount) || amount === 0) return;
 
       const now = new Date();
@@ -1136,6 +1273,7 @@
       const rec = {
         id: 'fuel_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
         amount: Math.round(amount * 100) / 100,
+        unit: unit,
         note: note.trim(),
         time: timeStr
       };
@@ -1143,7 +1281,7 @@
       fuelRecords.push(rec);
       saveState();
       renderFuel();
-      showToast(`${amount > 0 ? '+' : ''}${amount} ${fuelUnit} зафіксовано`);
+      showToast(`${amount > 0 ? '+' : ''}${amount} ${unit} зафіксовано`);
     }
 
     window.quickAddFuel = function(amount) {
@@ -1165,13 +1303,15 @@
       const removed = fuelRecords.pop();
       saveState();
       renderFuel();
-      showToast(`Скасовано дію (${removed.amount > 0 ? '+' : ''}${removed.amount} ${fuelUnit})`);
+      showToast(`Скасовано дію (${removed.amount > 0 ? '+' : ''}${removed.amount} ${removed.unit})`);
     }
 
     window.setDensity = function(val) {
       fuelDensity = parseFloat(val);
       document.getElementById('densityInput').value = fuelDensity.toFixed(3);
+      saveFuelDefaults();
       saveState();
+      updateIntervalFuelMode();
       updateDensityPresetButtons();
       renderFuel();
       renderTimeTable();
@@ -1214,7 +1354,8 @@
     function setFuelUnit(unit) {
       fuelUnit = unit;
       updateFuelUnitUI();
-      updateIntervalFuelPreview();
+      updateIntervalFuelMode();
+      saveFuelDefaults();
       saveState();
       renderFuel();
       renderTimeTable();
@@ -1280,7 +1421,8 @@
         const reversed = [...fuelRecords].reverse();
         reversed.forEach(item => {
           const isPos = item.amount > 0;
-          const itemEq = getFuelEquivalents(item.amount, fuelUnit, fuelDensity);
+          const amount = displayFuel(item.amount, item.unit);
+          const itemEq = getFuelEquivalents(amount, fuelUnit, fuelDensity);
           const altText = fuelUnit === 'кг' 
             ? `≈ ${(itemEq.litres > 0 ? '+' : '')}${itemEq.litres.toFixed(1)} л` 
             : `≈ ${(itemEq.kg > 0 ? '+' : '')}${itemEq.kg.toFixed(1)} кг`;
@@ -1291,7 +1433,7 @@
             <div class="flex items-center gap-2 overflow-hidden">
               <span class="font-mono text-[10px] text-slate-400 font-semibold">${item.time}</span>
               <span class="font-mono font-bold ${isPos ? 'text-emerald-600' : 'text-rose-600'}">
-                ${isPos ? '+' : ''}${item.amount} ${fuelUnit}
+                ${isPos ? '+' : ''}${amount} ${fuelUnit}
               </span>
               <span class="font-mono text-[10px] text-slate-400">(${altText})</span>
               ${item.note ? `<span class="text-slate-500 text-[11px] truncate max-w-[110px] sm:max-w-[150px]" title="${escapeHtml(item.note)}">[${escapeHtml(item.note)}]</span>` : ''}
@@ -1337,7 +1479,7 @@
       const displayedRecords = records.filter(rec => filter === 'all' || rec.category === filter);
       let filteredFuelSum = 0;
       displayedRecords.forEach(rec => {
-        filteredFuelSum += (Number(rec.fuel) || 0);
+        filteredFuelSum += convertFuel(rec.fuel, rec.unit, fuelUnit, fuelDensity);
       });
       filteredFuelSum = Math.round(filteredFuelSum * 100) / 100;
       const fuelEquiv = getFuelEquivalents(filteredFuelSum, fuelUnit, fuelDensity);
@@ -1364,6 +1506,7 @@
       }
 
       rec.fuel = numVal;
+      rec.unit = fuelUnit;
       saveState();
       renderFuel();
       updateTableFuelTotals();
@@ -1379,7 +1522,7 @@
       const rec = records.find(r => r.id === id);
       if (!rec) return;
       if (rec.fuel > 0) {
-        inputEl.value = rec.fuel;
+        inputEl.value = displayFuel(rec.fuel, rec.unit);
       } else {
         inputEl.value = '';
       }
@@ -1405,7 +1548,7 @@
         const cat = CATEGORIES[rec.category] || CATEGORIES.hot;
 
         const hasFuel = (rec.fuel && rec.fuel > 0);
-        const fuelVal = hasFuel ? rec.fuel : '';
+        const fuelVal = hasFuel ? displayFuel(rec.fuel, rec.unit) : '';
         const fuelInputClasses = hasFuel
           ? 'w-16 sm:w-20 text-right font-mono text-xs font-bold text-amber-700 bg-amber-50/50 border border-amber-200 hover:border-amber-400 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-400/30 rounded-lg px-2 py-1 outline-none transition'
           : 'w-16 sm:w-20 text-right font-mono text-xs font-medium text-slate-400 bg-slate-50/70 border border-slate-200/80 hover:border-amber-400 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-400/30 rounded-lg px-2 py-1 outline-none transition';
@@ -1444,7 +1587,7 @@
           <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${rec.duration} хв</td>
           <td class="py-2.5 px-3 text-right font-mono text-xs text-slate-500">${formatHoursMinutes(rec.duration)}</td>
           <td class="py-1.5 px-3 text-right font-mono whitespace-nowrap">${fuelCell}</td>
-          <td class="py-2.5 px-3 text-xs text-slate-600 max-w-[150px] truncate" title="${rec.comment || ''}">
+          <td class="py-2.5 px-3 text-xs text-slate-600 max-w-[150px] truncate" title="${escapeHtml(rec.comment || '')}">
             ${rec.comment ? `<span class="italic text-slate-600">${escapeHtml(rec.comment)}</span>` : '<span class="text-slate-300">—</span>'}
           </td>
           <td class="py-2.5 px-3 text-center">
@@ -1462,7 +1605,7 @@
       updateTableFuelTotals();
     }
 
-    function addRecord(startTime, endTime, category, comment = '', fuel = 0) {
+    function addRecord(startTime, endTime, category, comment = '', fuel = 0, unit = fuelUnit) {
       const duration = calculateDuration(startTime, endTime);
       const parsedFuel = (typeof fuel === 'number' && !isNaN(fuel) && fuel > 0)
         ? Math.round(fuel * 100) / 100
@@ -1474,7 +1617,8 @@
         duration: duration,
         category: category,
         comment: comment.trim(),
-        fuel: parsedFuel
+        fuel: parsedFuel,
+        unit: unit
       };
       records.push(newRec);
       saveState();
@@ -1532,11 +1676,13 @@
           const category = detectCategoryFromText(rest);
 
           let fuel = 0;
-          const fuelMatch = rest.match(/(?:паливо[:\s]*)?(\d+(?:[.,]\d+)?)\s*(?:кг|л|kg|l)\b/i);
+          let unit = fuelUnit;
+          const fuelMatch = rest.match(/(?:паливо[:\s]*)?(\d+(?:[.,]\d+)?)\s*(кг|л|kg|l)(?!\p{L})/iu);
           if (fuelMatch) {
             const parsedF = parseFloat(fuelMatch[1].replace(',', '.'));
             if (!isNaN(parsedF) && parsedF > 0) {
               fuel = Math.round(parsedF * 100) / 100;
+              unit = /^(кг|kg)$/i.test(fuelMatch[2]) ? 'кг' : 'л';
               rest = rest.replace(fuelMatch[0], ' ');
             }
           }
@@ -1548,7 +1694,7 @@
           });
           cleanComment = cleanComment.replace(/^[,\-–—.\s]+|[,\-–—.\s]+$/g, '').trim();
 
-          addRecord(start, end, category, cleanComment, fuel);
+          addRecord(start, end, category, cleanComment, fuel, unit);
           countAdded++;
         }
       });
@@ -1571,7 +1717,9 @@
       const val = parseFloat(densityInput.value);
       if (!isNaN(val) && val > 0.1 && val < 2.5) {
         fuelDensity = val;
+        saveFuelDefaults();
         saveState();
+        updateIntervalFuelMode();
         updateDensityPresetButtons();
         renderFuel();
         renderTimeTable();
@@ -1644,7 +1792,7 @@
 
     // Sync the fuel field with the selected category's mode and rate
     function updateIntervalFuelMode() {
-      const { mode, rate } = intervalFuelSettings[getSelectedCategory()];
+      const { mode, rate, unit } = intervalFuelSettings[getSelectedCategory()];
       const isRate = mode === 'rate';
 
       document.getElementById('intervalFuelTotalBox').classList.toggle('hidden', isRate);
@@ -1654,7 +1802,7 @@
       // A hidden invalid input would silently block form submission, so disable it
       intervalFuelInput.disabled = isRate;
       intervalFuelRateInput.disabled = !isRate;
-      intervalFuelRateInput.value = rate;
+      intervalFuelRateInput.value = rate === '' ? '' : displayFuel(Number(rate), unit);
 
       [['fuelModeTotalBtn', !isRate], ['fuelModeRateBtn', isRate]].forEach(([id, active]) => {
         const btn = document.getElementById(id);
@@ -1667,7 +1815,7 @@
 
     function setIntervalFuelMode(mode) {
       intervalFuelSettings[getSelectedCategory()].mode = mode;
-      saveState();
+      saveIntervalFuelSettings();
       updateIntervalFuelMode();
     }
 
@@ -1677,8 +1825,8 @@
       radio.addEventListener('change', updateIntervalFuelMode);
     });
     intervalFuelRateInput.addEventListener('input', () => {
-      intervalFuelSettings[getSelectedCategory()].rate = intervalFuelRateInput.value;
-      saveState();
+      Object.assign(intervalFuelSettings[getSelectedCategory()], { rate: intervalFuelRateInput.value, unit: fuelUnit });
+      saveIntervalFuelSettings();
       updateIntervalFuelPreview();
     });
 
@@ -1747,7 +1895,7 @@
 
     // Full Report Generator and Copier
     document.getElementById('copySummaryBtn').addEventListener('click', () => {
-      const activeTab = localStorage.getItem('rail_active_tab');
+      const activeTab = storage.get('rail_active_tab');
       if (activeTab === 'route') {
         const routeCopyBtn = document.getElementById('routeCopyResultBtn');
         if (routeCopyBtn) {
@@ -1774,6 +1922,9 @@
       const formattedTotal = (Number.isInteger(totalFuel) ? totalFuel : totalFuel.toFixed(2));
 
       let report = `📋 ЗВІТ РОБОТИ ТА ПАЛИВА\n`;
+      report += `Дата: ${formatDate(currentTrip.date)}\n`;
+      if (currentTrip.loco) report += `Локомотив: ${currentTrip.loco}\n`;
+      if (currentTrip.name) report += `Маршрут: ${currentTrip.name}\n`;
       report += `====================================\n`;
       report += `⏱️ ОБЛІК ЧАСУ:\n`;
       report += `🔥 Гарячий простій:   ${totals.hot} хв (${formatHoursMinutes(totals.hot)})\n`;
@@ -1791,7 +1942,7 @@
         report += `• З акумулятора:       ${accumFuel.toFixed(2)} ${fuelUnit} (${fuelRecords.length} операцій)\n`;
       }
       if (fuelRecords.length > 0) {
-        report += `Операції акумулятора:  ` + fuelRecords.map(f => `${f.amount > 0 ? '+' : ''}${f.amount}${fuelUnit}${f.note ? ' [' + f.note + ']' : ''}`).join(', ') + `\n`;
+        report += `Операції акумулятора:  ` + fuelRecords.map(f => `${f.amount > 0 ? '+' : ''}${displayFuel(f.amount, f.unit)}${fuelUnit}${f.note ? ' [' + f.note + ']' : ''}`).join(', ') + `\n`;
       }
       report += `====================================\n\n`;
 
@@ -1800,7 +1951,7 @@
         records.forEach((r, idx) => {
           const catName = CATEGORIES[r.category]?.name || r.category;
           const comment = r.comment ? ` [${r.comment}]` : '';
-          const fuelText = (r.fuel && r.fuel > 0) ? ` | ${r.fuel} ${fuelUnit}` : '';
+          const fuelText = (r.fuel && r.fuel > 0) ? ` | ${displayFuel(r.fuel, r.unit)} ${fuelUnit}` : '';
           report += `${idx + 1}. ${formatTimeDisplay(r.start)}-${formatTimeDisplay(r.end)}: ${r.duration} хв${fuelText} — ${catName}${comment}\n`;
         });
       }
@@ -1856,35 +2007,42 @@
       renderTimeTable();
       renderFuel();
       closeModal(confirmClearAllModal);
-      showToast('Усі дані скинуто до нуля');
+      showToast('Дані маршруту очищено');
     });
 
     document.getElementById('filterCategory').addEventListener('change', renderTimeTable);
 
     // TAB SWITCHING LOGIC
+    const MAIN_TABS = {
+      shift: { nav: 'navTabShift', content: 'tabContentShift' },
+      route: { nav: 'navTabRoute', content: 'tabContentRoute' },
+      archive: { nav: 'navTabArchive', content: 'tabContentArchive' }
+    };
+    let activeMainTab = 'shift';
+
     function switchMainTab(tabId) {
-      const navShift = document.getElementById('navTabShift');
-      const navRoute = document.getElementById('navTabRoute');
-      const contentShift = document.getElementById('tabContentShift');
-      const contentRoute = document.getElementById('tabContentRoute');
+      activeMainTab = MAIN_TABS[tabId] ? tabId : 'shift';
 
-      if (!navShift || !navRoute || !contentShift || !contentRoute) return;
+      Object.entries(MAIN_TABS).forEach(([id, { nav, content }]) => {
+        const active = id === activeMainTab;
+        document.getElementById(nav).className = 'flex items-center gap-2 px-2.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm transition ' +
+          (active ? 'font-bold shadow-sm bg-white text-indigo-950' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60');
+        document.getElementById(content).classList.toggle('hidden', !active);
+      });
 
-      if (tabId === 'route') {
-        navRoute.className = 'flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-950';
-        navShift.className = 'flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60';
-        contentShift.classList.add('hidden');
-        contentRoute.classList.remove('hidden');
-        calculateRouteFuel();
-      } else {
-        navShift.className = 'flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-950';
-        navRoute.className = 'flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60';
-        contentRoute.classList.add('hidden');
-        contentShift.classList.remove('hidden');
+      // These act on the open trip and would be misleading next to the whole archive
+      const isArchive = activeMainTab === 'archive';
+      document.getElementById('tripControls').classList.toggle('hidden', isArchive);
+      document.getElementById('headerTripActions').classList.toggle('hidden', isArchive);
+
+      if (activeMainTab === 'route') calculateRouteFuel();
+      if (isArchive) {
+        archiveMonth = currentTrip.date.slice(0, 7);
+        renderArchive();
       }
 
       try {
-        localStorage.setItem('rail_active_tab', tabId);
+        storage.set('rail_active_tab', activeMainTab);
       } catch (e) {}
     }
     window.switchMainTab = switchMainTab;
@@ -1899,13 +2057,13 @@
     // ROUTE SECTION FUEL CALCULATOR LOGIC
     let routeHistory = [];
     try {
-      const savedRouteHist = localStorage.getItem('rail_route_history');
+      const savedRouteHist = storage.get('rail_route_history');
       if (savedRouteHist) routeHistory = JSON.parse(savedRouteHist);
     } catch (e) {}
 
     function saveRouteHistory() {
       try {
-        localStorage.setItem('rail_route_history', JSON.stringify(routeHistory));
+        storage.set('rail_route_history', JSON.stringify(routeHistory));
       } catch (e) {}
     }
 
@@ -1986,7 +2144,8 @@
       document.getElementById('route_tc').value = item.tc !== undefined && item.tc > 0 ? item.tc : '';
       document.getElementById('route_ec').value = item.ec !== undefined && item.ec >= 0 ? item.ec : '';
       calculateRouteFuel();
-      showToast(`Завантажено дані рейсу (${item.rl} км, ${item.lw} т)`);
+      saveState();
+      showToast(`Завантажено дані ділянки (${item.rl} км, ${item.lw} т)`);
     };
 
     window.deleteRouteHistoryItem = function(id) {
@@ -2064,11 +2223,6 @@
         saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
         return null;
       }
-
-      // Save input parameters to localStorage
-      try {
-        localStorage.setItem('rail_route_params', JSON.stringify({ rf1, rf2, rsw1, rsw2, lw, rl, tc, ec }));
-      } catch (e) {}
 
       // Constraint check 1: rf2 > rf1
       if (rf2 <= rf1) {
@@ -2256,7 +2410,11 @@
     // Input listeners for real-time recalculation
     ['route_rf1', 'route_rf2', 'route_rsw1', 'route_rsw2', 'route_lw', 'route_rl', 'route_tc', 'route_ec'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('input', calculateRouteFuel);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        calculateRouteFuel();
+        saveState();
+      });
     });
 
     // Add to accumulator action
@@ -2268,7 +2426,7 @@
       }
       const cartInfo = res.tc > 0 ? `, ${res.tc}ваг/${res.ec}пор.` : '';
       const note = `Перегін ${res.rl} км (вага ${res.lw} т${cartInfo})`;
-      addFuelRecord(Math.round(res.fuelKg * 100) / 100, note);
+      addFuelRecord(res.fuelKg, note, 'кг');
       saveRouteHistoryItem(res);
       showToast(`+${res.fuelKg.toFixed(2)} кг додано до Акумулятора палива!`);
     });
@@ -2281,7 +2439,7 @@
         return;
       }
       saveRouteHistoryItem(res);
-      showToast('Рейс збережено в історію ділянок');
+      showToast('Розрахунок збережено в історію ділянок');
     });
 
     // Copy route result action
@@ -2341,6 +2499,7 @@
       document.getElementById('route_tc').value = 50;
       document.getElementById('route_ec').value = 20;
       calculateRouteFuel();
+      saveState();
       showToast('Завантажено приклад розрахунку (2500 т, 100 км, 50 ваг / 20 пор.)');
     });
 
@@ -2350,10 +2509,8 @@
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
-      try {
-        localStorage.removeItem('rail_route_params');
-      } catch (e) {}
       calculateRouteFuel();
+      saveState();
       showToast('Поля ділянки очищено');
     });
 
@@ -2365,54 +2522,789 @@
       showToast('Історію розрахунків ділянок очищено');
     });
 
-    // Initial setup on load
-    window.addEventListener('DOMContentLoaded', () => {
-      const now = new Date();
-      const currentH = String(now.getHours()).padStart(2, '0');
-      const currentM = String(now.getMinutes()).padStart(2, '0');
-      startInput.value = `${currentH}:${currentM}`;
+    // TRIPS ARCHIVE
+    // A trip ("маршрут") is one work shift. Exactly one is open at a time, and every change to it is saved
+    // straight away under its own key. Empty trips are never stored.
+    const TRIP_KEY = 'rail_trip:';
+    const SECTION_FIELDS = ['rf1', 'rf2', 'rsw1', 'rsw2', 'lw', 'rl', 'tc', 'ec'];
+    const trips = new Map(); // saved trips by id
+    const unsavedTripIds = new Set(); // trips the browser refused to store
+    let currentTrip = null; // date, name, locomotive and timestamps of the open trip
+    let savedSnapshot = '';
+    let archiveMonth = '';
 
-      document.getElementById('densityInput').value = fuelDensity.toFixed(3);
+    const tripDateInput = document.getElementById('tripDate');
+    const tripLocoInput = document.getElementById('tripLoco');
+    const tripNameInput = document.getElementById('tripName');
+
+    function newId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function toIsoDate(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDate(isoDate) {
+      return isoDate.split('-').reverse().join('.');
+    }
+
+    function pluralize(count, one, few, many) {
+      const form = new Intl.PluralRules('uk').select(count);
+      return `${count} ${form === 'one' ? one : form === 'few' ? few : many}`;
+    }
+
+    function createTrip() {
+      const now = Date.now();
+      return {
+        id: newId('trip'),
+        date: toIsoDate(new Date()),
+        name: '',
+        loco: '',
+        unit: normalizeUnit(storage.get('rail_fuel_unit')),
+        density: normalizeDensity(storage.get('rail_fuel_density')),
+        records: [],
+        fuelRecords: [],
+        section: {},
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+
+    // Rebuild a stored or imported trip from known fields only: backup files can be edited or damaged,
+    // and ids end up in onclick attributes. Returns null if it is not a trip.
+    function normalizeTrip(raw) {
+      const isId = value => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
+      if (!raw || !isId(raw.id)) return null;
+
+      const text = (value, max) => ['string', 'number'].includes(typeof value) ? String(value).slice(0, max) : '';
+      const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+      const time = value => /^\d{1,2}:\d{2}$/.test(value) ? value : '';
+      const list = value => Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
+
+      const unit = normalizeUnit(raw.unit);
+      const createdAt = number(raw.createdAt) || Date.now();
+      return {
+        id: raw.id,
+        date: /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.date) ? raw.date : toIsoDate(new Date(createdAt)),
+        name: text(raw.name, 80),
+        loco: text(raw.loco, 40),
+        unit,
+        density: normalizeDensity(raw.density),
+        records: list(raw.records).map(r => ({
+          id: isId(r.id) ? r.id : newId('rec'),
+          start: time(r.start),
+          end: time(r.end),
+          duration: calculateDuration(time(r.start), time(r.end)),
+          category: Object.hasOwn(CATEGORIES, r.category) ? r.category : 'hot',
+          comment: text(r.comment, 1000),
+          fuel: Math.max(0, number(r.fuel)),
+          unit: normalizeUnit(r.unit, unit)
+        })),
+        fuelRecords: list(raw.fuelRecords).map(r => ({
+          id: isId(r.id) ? r.id : newId('fuel'),
+          amount: number(r.amount),
+          unit: normalizeUnit(r.unit, unit),
+          note: text(r.note, 1000),
+          time: time(r.time)
+        })),
+        section: Object.fromEntries(SECTION_FIELDS.map(field => [field, text(raw.section?.[field], 20)])),
+        createdAt,
+        updatedAt: number(raw.updatedAt) || createdAt
+      };
+    }
+
+    function collectTrip() {
+      return {
+        id: currentTrip.id,
+        date: currentTrip.date,
+        name: currentTrip.name,
+        loco: currentTrip.loco,
+        unit: fuelUnit,
+        density: fuelDensity,
+        records,
+        fuelRecords,
+        section: Object.fromEntries(SECTION_FIELDS.map(field => [field, document.getElementById(`route_${field}`).value])),
+        createdAt: currentTrip.createdAt,
+        updatedAt: currentTrip.updatedAt
+      };
+    }
+
+    function isTripEmpty(trip) {
+      return !trip.records.length && !trip.fuelRecords.length && !trip.name.trim() && !trip.loco.trim() &&
+        !Object.values(trip.section).some(value => value !== '');
+    }
+
+    function storeTrip(trip) {
+      trips.set(trip.id, trip);
+      try {
+        storage.set(TRIP_KEY + trip.id, JSON.stringify(trip));
+        unsavedTripIds.delete(trip.id);
+        return true;
+      } catch (e) {
+        console.warn('Could not save to localStorage', e);
+        unsavedTripIds.add(trip.id);
+        return false;
+      }
+    }
+
+    function removeTrip(id) {
+      trips.delete(id);
+      unsavedTripIds.delete(id);
+      storage.remove(TRIP_KEY + id);
+    }
+
+    function rememberCurrentTrip() {
+      try {
+        storage.set('rail_current_trip', currentTrip.id);
+      } catch (e) {}
+    }
+
+    // Save the open trip if anything in it has changed
+    function saveState() {
+      let trip = collectTrip();
+      if (JSON.stringify(trip) === savedSnapshot) return;
+
+      let saved = true;
+      if (isTripEmpty(trip)) {
+        removeTrip(trip.id);
+      } else {
+        // The page may have been left open since yesterday: a trip starts when something is entered
+        if (!currentTrip.dateFixed) currentTrip.date = toIsoDate(new Date());
+        currentTrip.dateFixed = true;
+        currentTrip.updatedAt = Date.now();
+        trip = collectTrip();
+        saved = storeTrip(JSON.parse(JSON.stringify(trip)));
+        rememberCurrentTrip();
+      }
+
+      if (saved) {
+        savedSnapshot = JSON.stringify(trip);
+      } else {
+        // Let the toast of the action itself go first
+        setTimeout(() => showToast('Браузер не зберіг зміни! Збережіть архів у файл', false));
+      }
+      renderTripBar();
+    }
+
+    // Make a trip the open one and redraw everything
+    function applyTrip(source) {
+      const trip = normalizeTrip(source);
+      currentTrip = {
+        id: trip.id,
+        date: trip.date,
+        name: trip.name,
+        loco: trip.loco,
+        createdAt: trip.createdAt,
+        updatedAt: trip.updatedAt,
+        dateFixed: trips.has(trip.id)
+      };
+      records = trip.records;
+      fuelRecords = trip.fuelRecords;
+      fuelUnit = trip.unit;
+      fuelDensity = trip.density;
+      SECTION_FIELDS.forEach(field => {
+        document.getElementById(`route_${field}`).value = trip.section[field];
+      });
+      tripDateInput.value = trip.date;
+      tripLocoInput.value = trip.loco;
+      tripNameInput.value = trip.name;
+      densityInput.value = fuelDensity.toFixed(3);
+
+      savedSnapshot = JSON.stringify(collectTrip());
+      rememberCurrentTrip();
+
       updateDensityPresetButtons();
-      updateFuelUnitUI();
       updateIntervalFuelMode();
       renderFuel();
       renderOverallTotals();
       renderTimeTable();
       updateTabDensityBadge();
-
-      // Initialize route calculator values from storage or default
-      try {
-        const savedParams = localStorage.getItem('rail_route_params');
-        if (savedParams) {
-          const parsed = JSON.parse(savedParams);
-          if (parsed.rf1 !== undefined) document.getElementById('route_rf1').value = parsed.rf1;
-          if (parsed.rf2 !== undefined) document.getElementById('route_rf2').value = parsed.rf2;
-          if (parsed.rsw1 !== undefined) document.getElementById('route_rsw1').value = parsed.rsw1;
-          if (parsed.rsw2 !== undefined) document.getElementById('route_rsw2').value = parsed.rsw2;
-          if (parsed.lw !== undefined) document.getElementById('route_lw').value = parsed.lw;
-          if (parsed.rl !== undefined) document.getElementById('route_rl').value = parsed.rl;
-          if (parsed.tc !== undefined) document.getElementById('route_tc').value = parsed.tc;
-          if (parsed.ec !== undefined) document.getElementById('route_ec').value = parsed.ec;
-        } else {
-          // Default sample values
-          document.getElementById('route_rf1').value = 2000;
-          document.getElementById('route_rf2').value = 3000;
-          document.getElementById('route_rsw1').value = 50.0;
-          document.getElementById('route_rsw2').value = 40.0;
-          document.getElementById('route_lw').value = 2500;
-          document.getElementById('route_rl').value = 100;
-          document.getElementById('route_tc').value = 50;
-          document.getElementById('route_ec').value = 20;
-        }
-      } catch (e) {}
-
-      renderRouteHistory();
       calculateRouteFuel();
+      renderTripBar();
+      renderArchive();
+    }
+
+    // Half-typed entries belong to the trip that was open before
+    function resetEntryForms() {
+      const now = new Date();
+      singleEntryForm.reset();
+      customFuelForm.reset();
+      document.getElementById('smartTextInput').value = '';
+      document.getElementById('filterCategory').value = 'all';
+      startInput.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      updateIntervalFuelMode();
+      updateLiveDuration();
+    }
+
+    function switchTrip(trip) {
+      resetEntryForms();
+      applyTrip(trip);
+      if (activeMainTab === 'archive') switchMainTab('shift');
+      window.scrollTo({ top: 0 });
+    }
+
+    function startNewTrip() {
+      const wasEmpty = isTripEmpty(collectTrip());
+      switchTrip(createTrip());
+      showToast(wasEmpty ? 'Відкрито порожній маршрут' : 'Новий маршрут розпочато, попередній — в архіві');
+    }
+
+    function openTrip(id) {
+      if (!trips.has(id)) return;
+      if (id === currentTrip.id) {
+        switchMainTab('shift');
+        return;
+      }
+      switchTrip(trips.get(id));
+      showToast(`Відкрито маршрут від ${formatDate(currentTrip.date)}`);
+    }
+
+    // Full copy dated today
+    function duplicateTrip(id) {
+      if (!trips.has(id)) {
+        showToast('Маршрут порожній, копіювати нічого', false);
+        return;
+      }
+      const { id: newTripId, date, createdAt, updatedAt } = createTrip();
+      switchTrip({ ...trips.get(id), id: newTripId, date, createdAt, updatedAt });
+      savedSnapshot = '';
+      saveState();
+      showToast('Створено копію із сьогоднішньою датою');
+    }
+
+    async function deleteTrip(id) {
+      const trip = trips.get(id);
+      if (!trip) return;
+      const choice = await askChoice(
+        'Видалити маршрут?',
+        `${tripTitle(trip)}, ${formatDate(trip.date)}. Відновити його можна буде лише з резервної копії.`,
+        [{ value: 'delete', label: 'Видалити', danger: true }]
+      );
+      if (choice !== 'delete') return;
+      removeTrip(id);
+      if (id === currentTrip.id) applyTrip(createTrip());
+      renderTripBar();
+      renderArchive();
+      showToast('Маршрут видалено');
+    }
+
+    function tripTitle(trip) {
+      return trip.name.trim() || (trip.loco.trim() ? `Локомотив ${trip.loco.trim()}` : 'Без назви');
+    }
+
+    function getTripTotals(trip) {
+      const totals = { minutes: 0, kg: 0, litres: 0 };
+      trip.records.forEach(r => { totals.minutes += r.duration; });
+      [...trip.records.map(r => [r.fuel, r.unit]), ...trip.fuelRecords.map(r => [r.amount, r.unit])].forEach(([amount, unit]) => {
+        totals.kg += convertFuel(amount, unit, 'кг', trip.density);
+        totals.litres += convertFuel(amount, unit, 'л', trip.density);
+      });
+      return totals;
+    }
+
+    function renderTripBar() {
+      const isPast = currentTrip.date < toIsoDate(new Date());
+      document.getElementById('headerTrip').textContent = [
+        formatDate(currentTrip.date), currentTrip.loco.trim(), currentTrip.name.trim()
+      ].filter(Boolean).join(' · ');
+      document.getElementById('tripPastBadge').classList.toggle('hidden', !isPast);
+      // Reassigning the same value would interrupt typing
+      if (tripDateInput.value !== currentTrip.date) tripDateInput.value = currentTrip.date;
+
+      const locos = new Set([...trips.values()].map(trip => trip.loco.trim()).filter(Boolean));
+      document.getElementById('locoOptions').innerHTML = [...locos].sort()
+        .map(loco => `<option value="${escapeHtml(loco)}"></option>`).join('');
+
+      document.getElementById('archiveCount').textContent = trips.size;
+      document.getElementById('archiveBackupDot').classList.toggle('hidden', !isBackupOverdue());
+    }
+
+    function shiftMonth(month, delta) {
+      const [year, number] = month.split('-').map(Number);
+      return toIsoDate(new Date(year, number - 1 + delta, 1)).slice(0, 7);
+    }
+
+    function renderArchive() {
+      if (activeMainTab !== 'archive') return;
+
+      const today = toIsoDate(new Date());
+      const thisMonth = today.slice(0, 7);
+      const months = [...trips.values()].map(trip => trip.date.slice(0, 7)).concat(thisMonth).sort();
+      const [year, monthNumber] = archiveMonth.split('-').map(Number);
+      const monthName = new Date(year, monthNumber - 1, 1).toLocaleDateString('uk-UA', { month: 'long' });
+      document.getElementById('archiveMonthLabel').textContent = `${monthName[0].toUpperCase()}${monthName.slice(1)} ${year}`;
+      document.getElementById('archivePrevBtn').disabled = archiveMonth <= months[0];
+      document.getElementById('archiveNextBtn').disabled = archiveMonth >= months[months.length - 1];
+      document.getElementById('archiveTodayBtn').classList.toggle('hidden', archiveMonth === thisMonth);
+
+      const shown = [...trips.values()]
+        .filter(trip => trip.date.startsWith(archiveMonth))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+      const sum = { minutes: 0, kg: 0, litres: 0 };
+      const days = new Map();
+      shown.forEach(trip => {
+        const totals = getTripTotals(trip);
+        Object.keys(sum).forEach(key => { sum[key] += totals[key]; });
+        if (!days.has(trip.date)) days.set(trip.date, []);
+        days.get(trip.date).push({ trip, totals });
+      });
+
+      document.getElementById('archiveSumTrips').textContent = shown.length;
+      document.getElementById('archiveSumDays').textContent = pluralize(days.size, 'робочий день', 'робочі дні', 'робочих днів');
+      document.getElementById('archiveSumTime').textContent = formatHoursMinutes(sum.minutes);
+      document.getElementById('archiveSumFuel').textContent = `${sum.kg.toFixed(1)} кг`;
+      document.getElementById('archiveSumFuelLitres').textContent = `≈ ${sum.litres.toFixed(1)} л`;
+
+      document.getElementById('archiveEmpty').classList.toggle('hidden', shown.length > 0);
+      document.getElementById('archiveList').innerHTML = [...days].map(([date, dayTrips]) => `
+        <div>
+          <h4 class="text-xs font-bold text-slate-500 mb-2">${new Date(`${date}T00:00`).toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })}${date === today ? ' (сьогодні)' : ''}</h4>
+          <div class="space-y-2">${dayTrips.map(renderArchiveTrip).join('')}</div>
+        </div>
+      `).join('');
+
+      renderBackupStatus();
+    }
+
+    function renderArchiveTrip({ trip, totals }) {
+      const isOpen = trip.id === currentTrip.id;
+      const loco = trip.name.trim() && trip.loco.trim() ? `Локомотив ${trip.loco.trim()}` : '';
+      const details = [
+        loco,
+        pluralize(trip.records.length, 'інтервал', 'інтервали', 'інтервалів')
+      ].filter(Boolean).join(' · ');
+      return `
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 rounded-2xl border ${isOpen ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 bg-slate-50'}">
+          <div class="flex-1 min-w-[150px]">
+            <div class="text-sm font-bold text-slate-900 break-words">${escapeHtml(tripTitle(trip))}
+              ${isOpen ? '<span class="ml-1 text-[11px] font-semibold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-md whitespace-nowrap">відкрито</span>' : ''}
+            </div>
+            <div class="text-xs text-slate-500 break-words">${escapeHtml(details)}</div>
+          </div>
+          <div class="text-right font-mono text-xs">
+            <div class="font-bold text-slate-900">${formatHoursMinutes(totals.minutes)}</div>
+            <div class="font-bold text-amber-700">${trip.unit === 'кг' ? `${totals.kg.toFixed(1)} кг` : `${totals.litres.toFixed(1)} л`}</div>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto" data-trip="${trip.id}">
+            <button type="button" data-action="open" class="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl transition">Відкрити</button>
+            <button type="button" data-action="duplicate" title="Дублювати" aria-label="Дублювати" class="w-9 h-9 text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition"><i class="fa-regular fa-clone"></i></button>
+            <button type="button" data-action="delete" title="Видалити" aria-label="Видалити" class="w-9 h-9 text-xs bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 rounded-xl transition"><i class="fa-regular fa-trash-can"></i></button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Dialog with a cancel button; resolves to the chosen value, or null if cancelled
+    function askChoice(title, text, options) {
+      const modal = document.getElementById('choiceModal');
+      const buttons = document.getElementById('choiceModalButtons');
+      document.getElementById('choiceModalTitle').textContent = title;
+      document.getElementById('choiceModalText').textContent = text;
+      buttons.innerHTML = '';
+
+      return new Promise(resolve => {
+        const finish = value => {
+          document.removeEventListener('keydown', onKey);
+          closeModal(modal);
+          resolve(value);
+        };
+        const onKey = e => { if (e.key === 'Escape') finish(null); };
+        document.addEventListener('keydown', onKey);
+
+        [...options, { value: null, label: 'Скасувати' }].forEach(({ value, label, danger }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = label;
+          btn.className = 'w-full px-4 py-2.5 text-xs font-semibold active:scale-95 rounded-xl transition ' +
+            (danger ? 'text-white bg-rose-600 hover:bg-rose-700'
+              : value === null ? 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+              : 'text-white bg-indigo-600 hover:bg-indigo-700');
+          btn.addEventListener('click', () => finish(value));
+          buttons.appendChild(btn);
+        });
+        openModal(modal);
+        buttons.lastElementChild.focus();
+      });
+    }
+
+    // BACKUP TO A FILE
+    // Where the browser allows it (Chrome, Edge), the chosen file is remembered and rewritten on every backup.
+    // Elsewhere each backup is an ordinary download.
+    const BACKUP_FILE_TYPES = [{ description: 'Резервна копія', accept: { 'application/json': ['.json'] } }];
+    const BACKUP_OVERDUE_MS = 7 * 24 * 60 * 60 * 1000;
+
+    // File handles can only be kept in IndexedDB
+    function withHandleStore(mode, action) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open(STORAGE_PREFIX + 'rail_backup', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('handles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          try {
+            const request = action(db.transaction('handles', mode).objectStore('handles'));
+            request.onsuccess = () => { db.close(); resolve(request.result); };
+            request.onerror = () => { db.close(); reject(request.error); };
+          } catch (e) {
+            db.close();
+            reject(e);
+          }
+        };
+      });
+    }
+    const getBackupHandle = () => withHandleStore('readonly', store => store.get('backup')).catch(() => null);
+    const setBackupHandle = handle => withHandleStore('readwrite', store => store.put(handle, 'backup'))
+      .catch(e => console.warn('Could not remember the backup file', e));
+
+    function getLastBackup() {
+      try {
+        return JSON.parse(storage.get('rail_last_backup')) || { at: 0, file: '' };
+      } catch (e) {
+        return { at: 0, file: '' };
+      }
+    }
+
+    function getTripsToBackUp() {
+      const { at } = getLastBackup();
+      return [...trips.values()].filter(trip => trip.updatedAt > at);
+    }
+
+    function isBackupOverdue() {
+      const pending = getTripsToBackUp();
+      if (!pending.length) return false;
+      const since = getLastBackup().at || Math.min(...pending.map(trip => trip.createdAt));
+      return Date.now() - since > BACKUP_OVERDUE_MS;
+    }
+
+    function markBackedUp(file) {
+      try {
+        storage.set('rail_last_backup', JSON.stringify({ at: Date.now(), file }));
+      } catch (e) {}
+      renderTripBar();
+      renderArchive();
+    }
+
+    function renderBackupStatus() {
+      const { at, file } = getLastBackup();
+      const pending = getTripsToBackUp().length;
+      const parts = [at
+        ? `Остання копія: ${new Date(at).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' })}, ${file}.`
+        : 'Резервної копії ще немає.'];
+      if (pending) parts.push(`Не збережено у файл: ${pluralize(pending, 'маршрут', 'маршрути', 'маршрутів')}.`);
+      const status = document.getElementById('backupStatus');
+      status.textContent = parts.join(' ');
+      status.className = `text-xs font-semibold ${isBackupOverdue() ? 'text-amber-700' : 'text-slate-600'}`;
+      document.getElementById('backupNewFileBtn').classList.toggle('hidden', !window.showSaveFilePicker || !at);
+    }
+
+    function buildBackup() {
+      return JSON.stringify({
+        app: 'rail-fuel-calc',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        trips: [...trips.values()],
+        sectionHistory: routeHistory,
+        intervalFuelSettings
+      }, null, 2);
+    }
+
+    // Returns null if the text is not a backup made by this page
+    function parseBackup(text) {
+      try {
+        const data = JSON.parse(text);
+        if (data?.app !== 'rail-fuel-calc' || data.version !== 1 || !Array.isArray(data.trips)) return null;
+        return { ...data, trips: data.trips.map(normalizeTrip).filter(Boolean) };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isNewerThanSaved(trip) {
+      return !trips.has(trip.id) || trips.get(trip.id).updatedAt < trip.updatedAt;
+    }
+
+    // Add trips from a backup; if a trip exists on both sides, the later version wins. Nothing is deleted.
+    function mergeBackup(backup) {
+      const incoming = backup.trips.filter(isNewerThanSaved);
+      const failed = incoming.filter(trip => !storeTrip(trip)).length;
+
+      const numbers = ['rf1', 'rf2', 'rsw1', 'rsw2', 'lw', 'rl', 'tc', 'ec', 'b', 'W', 'baseFuelKg', 'kCarts', 'fuelKg', 'fuelLitres', 'density'];
+      const knownIds = new Set(routeHistory.map(item => item.id));
+      const history = (Array.isArray(backup.sectionHistory) ? backup.sectionHistory : [])
+        .filter(item => item && /^[\w-]{1,64}$/.test(item.id) && !knownIds.has(item.id) && numbers.every(key => Number.isFinite(item[key])))
+        .map(item => ({
+          id: item.id,
+          ...Object.fromEntries(numbers.map(key => [key, item[key]])),
+          time: /^\d\d:\d\d$/.test(item.time) ? item.time : '',
+          date: /^\d\d\.\d\d$/.test(item.date) ? item.date : ''
+        }));
+      routeHistory = [...routeHistory, ...history].slice(0, 25);
+      saveRouteHistory();
+      renderRouteHistory();
+
+      Object.entries(intervalFuelSettings).forEach(([category, settings]) => {
+        const saved = backup.intervalFuelSettings?.[category];
+        if (settings.rate === '' && saved && saved.rate !== '' && Number(saved.rate) >= 0) {
+          Object.assign(settings, { rate: String(saved.rate), unit: normalizeUnit(saved.unit) });
+        }
+      });
+      saveIntervalFuelSettings();
+      updateIntervalFuelMode();
+
+      if (incoming.some(trip => trip.id === currentTrip.id)) applyTrip(trips.get(currentTrip.id));
+      return { added: incoming.length, failed };
+    }
+
+    function downloadBackup() {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([buildBackup()], { type: 'application/json' }));
+      link.download = `fuel-calc-backup-${toIsoDate(new Date())}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      markBackedUp(link.download);
+      showToast('Резервну копію завантажено');
+    }
+
+    // The file may hold trips this browser does not: after its storage was wiped, or from another device.
+    // Returns 'write', 'missing' (the file is gone) or 'cancel'.
+    async function checkBackupFile(handle) {
+      let text;
+      try {
+        text = await (await handle.getFile()).text();
+      } catch (e) {
+        if (e.name === 'NotFoundError') return 'missing';
+        throw e;
+      }
+      if (!text.trim()) return 'write';
+
+      const backup = parseBackup(text);
+      if (!backup) {
+        showToast(`${handle.name} — не резервна копія. Оберіть інший файл`, false);
+        return 'cancel';
+      }
+      const extra = backup.trips.filter(isNewerThanSaved).length;
+      if (!extra) return 'write';
+
+      const choice = await askChoice(
+        'У файлі є дані, яких немає тут',
+        `${pluralize(extra, 'маршрут', 'маршрути', 'маршрутів')} у ${handle.name} — видалені тут або збережені з іншого пристрою. Додати їх до архіву чи прибрати з файлу?`,
+        [{ value: 'merge', label: 'Додати до архіву' }, { value: 'overwrite', label: 'Прибрати з файлу', danger: true }]
+      );
+      if (choice === 'merge') mergeBackup(backup);
+      return choice ? 'write' : 'cancel';
+    }
+
+    async function backUpToFile(chooseNewFile = false) {
+      if (trips.size === 0) {
+        showToast('Архів порожній, зберігати нічого', false);
+        return;
+      }
+      if (!window.showSaveFilePicker) {
+        downloadBackup();
+        return;
+      }
+      try {
+        let handle = chooseNewFile ? null : await getBackupHandle();
+        if (handle) {
+          if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') {
+            showToast('Немає дозволу на запис у файл', false);
+            return;
+          }
+          const check = await checkBackupFile(handle);
+          if (check === 'cancel') return;
+          if (check === 'missing') handle = null;
+        }
+        if (!handle) {
+          handle = await window.showSaveFilePicker({ suggestedName: 'fuel-calc-backup.json', types: BACKUP_FILE_TYPES });
+        }
+        const writable = await handle.createWritable();
+        await writable.write(buildBackup());
+        await writable.close();
+        await setBackupHandle(handle);
+        markBackedUp(handle.name);
+        showToast(`Архів збережено у ${handle.name}`);
+      } catch (e) {
+        if (e.name === 'AbortError') return; // file dialog closed
+        console.warn('Backup failed', e);
+        showToast('Не вдалося записати файл', false);
+      }
+    }
+
+    async function restoreFromFile(file, handle = null) {
+      const backup = parseBackup(await file.text());
+      if (!backup) {
+        showToast('Це не файл резервної копії', false);
+        return;
+      }
+      const { added, failed } = mergeBackup(backup);
+      if (handle) await setBackupHandle(handle); // keep backing up to the same file
+
+      // Everything here is also in the file: nothing is waiting for a backup
+      const inFile = new Map(backup.trips.map(trip => [trip.id, trip.updatedAt]));
+      if (trips.size && [...trips.values()].every(trip => inFile.get(trip.id) === trip.updatedAt)) markBackedUp(file.name);
+
+      if (added) archiveMonth = backup.trips.map(trip => trip.date).sort().pop().slice(0, 7);
+      renderTripBar();
+      renderArchive();
+      if (failed) showToast('У браузері не вистачило місця для всіх маршрутів', false);
+      else showToast(added ? `Відновлено: ${pluralize(added, 'маршрут', 'маршрути', 'маршрутів')}` : 'Усі маршрути з файлу вже є тут');
+    }
+
+    async function chooseRestoreFile() {
+      if (!window.showOpenFilePicker) {
+        document.getElementById('backupFileInput').click();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({ types: BACKUP_FILE_TYPES });
+        await restoreFromFile(await handle.getFile(), handle);
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        console.warn('Restore failed', e);
+        showToast('Не вдалося прочитати файл', false);
+      }
+    }
+
+    // LOADING
+    function loadTrips() {
+      [...trips.keys()].filter(id => !unsavedTripIds.has(id)).forEach(id => trips.delete(id));
+      const prefix = STORAGE_PREFIX + TRIP_KEY;
+      Object.keys(localStorage).filter(key => key.startsWith(prefix)).forEach(key => {
+        try {
+          const trip = normalizeTrip(JSON.parse(localStorage.getItem(key)));
+          if (trip && !unsavedTripIds.has(trip.id)) trips.set(trip.id, trip);
+        } catch (e) {
+          console.warn(`Could not read ${key}`, e);
+        }
+      });
+    }
+
+    // Before the archive the page kept a single unnamed shift: turn it into the first trip.
+    // The old keys are left in place.
+    function migrateSingleShift() {
+      if (storage.get('rail_trips_migrated')) return;
+      const read = key => {
+        try {
+          return JSON.parse(storage.get(key));
+        } catch (e) {
+          return null;
+        }
+      };
+      const oldRecords = read('rail_time_calculator_data') || [];
+      const oldFuelRecords = read('rail_fuel_calculator_data') || [];
+      const params = read('rail_route_params') || {};
+      // The section fields used to be prefilled with this example
+      const isSample = Object.entries({ rf1: 2000, rf2: 3000, rsw1: 50, rsw2: 40, lw: 2500, rl: 100, tc: 50, ec: 20 })
+        .every(([field, value]) => params[field] === value);
+
+      // Record ids contain the time they were created
+      const times = [...oldRecords, ...oldFuelRecords].map(r => Number(String(r?.id).split('_')[1])).filter(Boolean);
+      const trip = normalizeTrip({
+        ...createTrip(),
+        records: oldRecords,
+        fuelRecords: oldFuelRecords,
+        section: isSample ? {} : params,
+        createdAt: times.length ? Math.min(...times) : Date.now(),
+        date: null // from createdAt
+      });
+      if (!isTripEmpty(trip)) {
+        if (!storeTrip(trip)) return;
+        storage.set('rail_current_trip', trip.id);
+      }
+      storage.set('rail_trips_migrated', '1');
+    }
+
+    function initTrips() {
+      if (IS_STAGING) {
+        document.title = `[staging] ${document.title}`;
+        document.getElementById('stagingBadge').classList.remove('hidden');
+      }
+      try {
+        migrateSingleShift();
+        loadTrips();
+      } catch (e) {
+        console.warn('Storage retrieval error', e);
+        showToast('Не вдалося прочитати збережені дані', false);
+      }
+      resetEntryForms();
+      applyTrip(trips.get(storage.get('rail_current_trip')) || createTrip());
+    }
+
+    // Pick up changes made in another tab of the same browser
+    function syncTrips() {
+      loadTrips();
+      const stored = trips.get(currentTrip.id);
+      if (stored && stored.updatedAt > currentTrip.updatedAt) applyTrip(stored);
+      renderTripBar();
+      renderArchive();
+    }
+    window.addEventListener('storage', e => {
+      if (!e.key?.startsWith(STORAGE_PREFIX + TRIP_KEY)) return;
+      if (e.newValue === null && e.key.endsWith(TRIP_KEY + currentTrip.id)) {
+        trips.delete(currentTrip.id);
+        applyTrip(createTrip());
+      }
+      syncTrips();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncTrips();
+    });
+
+    // LISTENERS
+    tripDateInput.addEventListener('change', () => {
+      if (!tripDateInput.value) return; // still being typed
+      currentTrip.date = tripDateInput.value;
+      currentTrip.dateFixed = true;
+      saveState();
+      renderTripBar();
+    });
+    tripDateInput.addEventListener('blur', renderTripBar);
+    [[tripLocoInput, 'loco'], [tripNameInput, 'name']].forEach(([input, field]) => {
+      input.addEventListener('input', () => {
+        currentTrip[field] = input.value;
+        saveState();
+      });
+    });
+    document.getElementById('newTripBtn').addEventListener('click', startNewTrip);
+    document.getElementById('archiveNewTripBtn').addEventListener('click', startNewTrip);
+    document.getElementById('duplicateTripBtn').addEventListener('click', () => duplicateTrip(currentTrip.id));
+    [['archivePrevBtn', -1], ['archiveNextBtn', 1]].forEach(([id, delta]) => {
+      document.getElementById(id).addEventListener('click', () => {
+        archiveMonth = shiftMonth(archiveMonth, delta);
+        renderArchive();
+      });
+    });
+    document.getElementById('archiveTodayBtn').addEventListener('click', () => {
+      archiveMonth = toIsoDate(new Date()).slice(0, 7);
+      renderArchive();
+    });
+    document.getElementById('archiveList').addEventListener('click', e => {
+      const button = e.target.closest('[data-action]');
+      if (!button) return;
+      const actions = { open: openTrip, duplicate: duplicateTrip, delete: deleteTrip };
+      actions[button.dataset.action](button.parentElement.dataset.trip);
+    });
+    document.getElementById('backupBtn').addEventListener('click', () => backUpToFile());
+    document.getElementById('backupNewFileBtn').addEventListener('click', () => backUpToFile(true));
+    document.getElementById('restoreBtn').addEventListener('click', chooseRestoreFile);
+    document.getElementById('backupFileInput').addEventListener('change', e => {
+      const [file] = e.target.files;
+      e.target.value = '';
+      if (file) restoreFromFile(file);
+    });
+
+    // Initial setup on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRouteHistory();
+      initTrips();
 
       // Restore active tab
       try {
-        const activeTab = localStorage.getItem('rail_active_tab') || 'shift';
+        const activeTab = storage.get('rail_active_tab') || 'shift';
         switchMainTab(activeTab);
       } catch (e) {
         switchMainTab('shift');
@@ -2437,7 +3329,7 @@
           header.classList.remove('-translate-y-full');
           headerContainer.classList.remove('py-1.5');
           headerContainer.classList.add('py-3');
-          if (headerSubtitle) headerSubtitle.classList.remove('hidden');
+          if (headerSubtitle) headerSubtitle.classList.add('sm:block');
           lastScrollY = currentScrollY;
           isTicking = false;
           return;
@@ -2446,7 +3338,7 @@
         // When scrolled: compact mode
         headerContainer.classList.remove('py-3');
         headerContainer.classList.add('py-1.5');
-        if (headerSubtitle) headerSubtitle.classList.add('hidden');
+        if (headerSubtitle) headerSubtitle.classList.remove('sm:block');
 
         // Direction-aware collapse
         const diff = currentScrollY - lastScrollY;

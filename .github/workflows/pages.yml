@@ -1,0 +1,44 @@
+# One Pages site holds both versions: main at /, staging at /staging/.
+# Requires Settings > Pages > Source: GitHub Actions, and the staging branch
+# allowed in Settings > Environments > github-pages.
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Assemble site
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/staging"
+          git archive origin/main | tar -x -C "$RUNNER_TEMP/site"
+          if git rev-parse --verify --quiet origin/staging; then
+            git archive origin/staging | tar -x -C "$RUNNER_TEMP/site/staging"
+          fi
+          rm -rf "$RUNNER_TEMP/site/.github" "$RUNNER_TEMP/site/staging/.github"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deployment
+        uses: actions/deploy-pages@v5
