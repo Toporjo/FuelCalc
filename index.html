@@ -132,6 +132,20 @@
           <span>Дублювати</span>
         </button>
       </div>
+      <div class="w-full flex flex-wrap items-end gap-3 pt-3 border-t border-slate-100">
+        <div class="w-full sm:w-auto">
+          <label for="tripShiftStart" class="block text-xs font-semibold text-slate-600 mb-1">Початок зміни</label>
+          <input type="datetime-local" id="tripShiftStart" min="2000-01-01T00:00" max="2099-12-31T23:59" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+        </div>
+        <div class="w-full sm:w-auto">
+          <label for="tripShiftEnd" class="block text-xs font-semibold text-slate-600 mb-1">Кінець зміни</label>
+          <input type="datetime-local" id="tripShiftEnd" min="2000-01-01T00:00" max="2099-12-31T23:59" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+        </div>
+        <div class="sm:pb-2">
+          <span class="text-xs text-slate-500">Час зміни:</span>
+          <span id="tripShiftTotal"></span>
+        </div>
+      </div>
     </section>
 
     <!-- FUEL PARAMETERS BAR -->
@@ -963,13 +977,17 @@
           </button>
         </div>
 
-        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+        <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
           <div>
             <dt class="text-xs text-slate-500">Маршрутів</dt>
             <dd class="text-lg font-black text-slate-900"><span id="archiveSumTrips">0</span> <span id="archiveSumDays" class="text-xs font-medium text-slate-500"></span></dd>
           </div>
           <div>
-            <dt class="text-xs text-slate-500">Час</dt>
+            <dt class="text-xs text-slate-500">Час змін</dt>
+            <dd class="text-lg font-black text-indigo-700"><span id="archiveSumShift"></span> <span id="archiveSumShiftMissing" class="text-xs font-medium text-amber-700"></span></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Час за інтервалами</dt>
             <dd id="archiveSumTime" class="text-lg font-black text-slate-900"></dd>
           </div>
           <div>
@@ -2529,13 +2547,17 @@
     const SECTION_FIELDS = ['rf1', 'rf2', 'rsw1', 'rsw2', 'lw', 'rl', 'tc', 'ec'];
     const trips = new Map(); // saved trips by id
     const unsavedTripIds = new Set(); // trips the browser refused to store
-    let currentTrip = null; // date, name, locomotive and timestamps of the open trip
+    let currentTrip = null; // date, name, locomotive, shift times and timestamps of the open trip
     let savedSnapshot = '';
     let archiveMonth = '';
 
     const tripDateInput = document.getElementById('tripDate');
     const tripLocoInput = document.getElementById('tripLoco');
     const tripNameInput = document.getElementById('tripName');
+    const tripShiftInputs = {
+      shiftStart: document.getElementById('tripShiftStart'),
+      shiftEnd: document.getElementById('tripShiftEnd')
+    };
 
     function newId(prefix) {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -2561,6 +2583,8 @@
         date: toIsoDate(new Date()),
         name: '',
         loco: '',
+        shiftStart: '',
+        shiftEnd: '',
         unit: normalizeUnit(storage.get('rail_fuel_unit')),
         density: normalizeDensity(storage.get('rail_fuel_density')),
         records: [],
@@ -2580,6 +2604,7 @@
       const text = (value, max) => ['string', 'number'].includes(typeof value) ? String(value).slice(0, max) : '';
       const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
       const time = value => /^\d{1,2}:\d{2}$/.test(value) ? value : '';
+      const dateTime = value => /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '';
       const list = value => Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
 
       const unit = normalizeUnit(raw.unit);
@@ -2589,6 +2614,8 @@
         date: /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.date) ? raw.date : toIsoDate(new Date(createdAt)),
         name: text(raw.name, 80),
         loco: text(raw.loco, 40),
+        shiftStart: dateTime(raw.shiftStart),
+        shiftEnd: dateTime(raw.shiftEnd),
         unit,
         density: normalizeDensity(raw.density),
         records: list(raw.records).map(r => ({
@@ -2620,6 +2647,8 @@
         date: currentTrip.date,
         name: currentTrip.name,
         loco: currentTrip.loco,
+        shiftStart: currentTrip.shiftStart,
+        shiftEnd: currentTrip.shiftEnd,
         unit: fuelUnit,
         density: fuelDensity,
         records,
@@ -2632,6 +2661,7 @@
 
     function isTripEmpty(trip) {
       return !trip.records.length && !trip.fuelRecords.length && !trip.name.trim() && !trip.loco.trim() &&
+        !trip.shiftStart && !trip.shiftEnd &&
         !Object.values(trip.section).some(value => value !== '');
     }
 
@@ -2669,8 +2699,9 @@
       if (isTripEmpty(trip)) {
         removeTrip(trip.id);
       } else {
-        // The page may have been left open since yesterday: a trip starts when something is entered
-        if (!currentTrip.dateFixed) currentTrip.date = toIsoDate(new Date());
+        // The page may have been left open since yesterday: a trip starts when something is entered,
+        // or when its shift did if that is already known
+        if (!currentTrip.dateFixed) currentTrip.date = currentTrip.shiftStart.slice(0, 10) || toIsoDate(new Date());
         currentTrip.dateFixed = true;
         currentTrip.updatedAt = Date.now();
         trip = collectTrip();
@@ -2678,13 +2709,32 @@
         rememberCurrentTrip();
       }
 
-      if (saved) {
-        savedSnapshot = JSON.stringify(trip);
-      } else {
-        // Let the toast of the action itself go first
-        setTimeout(() => showToast('Браузер не зберіг зміни! Збережіть архів у файл', false));
-      }
+      if (saved) savedSnapshot = JSON.stringify(trip);
+      else warnNotSaved();
       renderTripBar();
+    }
+
+    function warnNotSaved() {
+      // Let the toast of the action itself go first
+      setTimeout(() => showToast('Браузер не зберіг зміни! Збережіть архів у файл', false));
+    }
+
+    // Any trip can be edited from the archive, not only the open one
+    function setShiftTime(id, field, value) {
+      if (id === currentTrip.id) {
+        currentTrip[field] = value;
+        saveState();
+        return;
+      }
+      const trip = trips.get(id);
+      if (!trip || trip[field] === value) return;
+      if (!storeTrip({ ...trip, [field]: value, updatedAt: Date.now() })) warnNotSaved();
+      renderTripBar();
+    }
+
+    // An incomplete date, or a year still being typed, counts as not set
+    function readShiftInput(input) {
+      return input.validity.valid ? input.value : '';
     }
 
     // Make a trip the open one and redraw everything
@@ -2695,6 +2745,8 @@
         date: trip.date,
         name: trip.name,
         loco: trip.loco,
+        shiftStart: trip.shiftStart,
+        shiftEnd: trip.shiftEnd,
         createdAt: trip.createdAt,
         updatedAt: trip.updatedAt,
         dateFixed: trips.has(trip.id)
@@ -2709,6 +2761,7 @@
       tripDateInput.value = trip.date;
       tripLocoInput.value = trip.loco;
       tripNameInput.value = trip.name;
+      Object.entries(tripShiftInputs).forEach(([field, input]) => { input.value = trip[field]; });
       densityInput.value = fuelDensity.toFixed(3);
 
       savedSnapshot = JSON.stringify(collectTrip());
@@ -2760,14 +2813,14 @@
       showToast(`Відкрито маршрут від ${formatDate(currentTrip.date)}`);
     }
 
-    // Full copy dated today
+    // Copy dated today. The shift times stay behind: they would count the same hours twice.
     function duplicateTrip(id) {
       if (!trips.has(id)) {
         showToast('Маршрут порожній, копіювати нічого', false);
         return;
       }
       const { id: newTripId, date, createdAt, updatedAt } = createTrip();
-      switchTrip({ ...trips.get(id), id: newTripId, date, createdAt, updatedAt });
+      switchTrip({ ...trips.get(id), id: newTripId, date, shiftStart: '', shiftEnd: '', createdAt, updatedAt });
       savedSnapshot = '';
       saveState();
       showToast('Створено копію із сьогоднішньою датою');
@@ -2803,6 +2856,19 @@
       return totals;
     }
 
+    // Whole shift from start to end, unlike the sum of intervals. Null until both are set, negative if they are mixed up.
+    function getShiftMinutes(trip) {
+      if (!trip.shiftStart || !trip.shiftEnd) return null;
+      return Math.round((new Date(trip.shiftEnd) - new Date(trip.shiftStart)) / 60000);
+    }
+
+    function renderShiftTotal(element, trip) {
+      const minutes = getShiftMinutes(trip);
+      const isWrong = minutes !== null && minutes < 0;
+      element.textContent = minutes === null ? '—' : isWrong ? 'кінець раніше за початок' : formatHoursMinutes(minutes);
+      element.className = `text-xs font-bold ${isWrong ? 'text-rose-600' : 'font-mono text-indigo-700'}`;
+    }
+
     function renderTripBar() {
       const isPast = currentTrip.date < toIsoDate(new Date());
       document.getElementById('headerTrip').textContent = [
@@ -2811,6 +2877,7 @@
       document.getElementById('tripPastBadge').classList.toggle('hidden', !isPast);
       // Reassigning the same value would interrupt typing
       if (tripDateInput.value !== currentTrip.date) tripDateInput.value = currentTrip.date;
+      renderShiftTotal(document.getElementById('tripShiftTotal'), currentTrip);
 
       const locos = new Set([...trips.values()].map(trip => trip.loco.trim()).filter(Boolean));
       document.getElementById('locoOptions').innerHTML = [...locos].sort()
@@ -2838,24 +2905,12 @@
       document.getElementById('archiveNextBtn').disabled = archiveMonth >= months[months.length - 1];
       document.getElementById('archiveTodayBtn').classList.toggle('hidden', archiveMonth === thisMonth);
 
-      const shown = [...trips.values()]
-        .filter(trip => trip.date.startsWith(archiveMonth))
-        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-
-      const sum = { minutes: 0, kg: 0, litres: 0 };
+      const shown = getArchiveMonthTrips();
       const days = new Map();
       shown.forEach(trip => {
-        const totals = getTripTotals(trip);
-        Object.keys(sum).forEach(key => { sum[key] += totals[key]; });
         if (!days.has(trip.date)) days.set(trip.date, []);
-        days.get(trip.date).push({ trip, totals });
+        days.get(trip.date).push(trip);
       });
-
-      document.getElementById('archiveSumTrips').textContent = shown.length;
-      document.getElementById('archiveSumDays').textContent = pluralize(days.size, 'робочий день', 'робочі дні', 'робочих днів');
-      document.getElementById('archiveSumTime').textContent = formatHoursMinutes(sum.minutes);
-      document.getElementById('archiveSumFuel').textContent = `${sum.kg.toFixed(1)} кг`;
-      document.getElementById('archiveSumFuelLitres').textContent = `≈ ${sum.litres.toFixed(1)} л`;
 
       document.getElementById('archiveEmpty').classList.toggle('hidden', shown.length > 0);
       document.getElementById('archiveList').innerHTML = [...days].map(([date, dayTrips]) => `
@@ -2864,11 +2919,48 @@
           <div class="space-y-2">${dayTrips.map(renderArchiveTrip).join('')}</div>
         </div>
       `).join('');
+      shown.forEach(renderArchiveShiftTotal);
 
+      renderArchiveSummary();
       renderBackupStatus();
     }
 
-    function renderArchiveTrip({ trip, totals }) {
+    function getArchiveMonthTrips() {
+      return [...trips.values()]
+        .filter(trip => trip.date.startsWith(archiveMonth))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    }
+
+    function renderArchiveSummary() {
+      const shown = getArchiveMonthTrips();
+      const sum = { minutes: 0, kg: 0, litres: 0 };
+      let shiftMinutes = 0;
+      let withoutShift = 0;
+      shown.forEach(trip => {
+        const totals = getTripTotals(trip);
+        Object.keys(sum).forEach(key => { sum[key] += totals[key]; });
+        const shift = getShiftMinutes(trip);
+        if (shift === null || shift < 0) withoutShift++;
+        else shiftMinutes += shift;
+      });
+
+      document.getElementById('archiveSumTrips').textContent = shown.length;
+      document.getElementById('archiveSumDays').textContent = pluralize(new Set(shown.map(trip => trip.date)).size, 'робочий день', 'робочі дні', 'робочих днів');
+      document.getElementById('archiveSumShift').textContent = formatHoursMinutes(shiftMinutes);
+      document.getElementById('archiveSumShiftMissing').textContent = withoutShift
+        ? `не враховано: ${pluralize(withoutShift, 'маршрут', 'маршрути', 'маршрутів')}` : '';
+      document.getElementById('archiveSumTime').textContent = formatHoursMinutes(sum.minutes);
+      document.getElementById('archiveSumFuel').textContent = `${sum.kg.toFixed(1)} кг`;
+      document.getElementById('archiveSumFuelLitres').textContent = `≈ ${sum.litres.toFixed(1)} л`;
+    }
+
+    function renderArchiveShiftTotal(trip) {
+      const element = document.querySelector(`#archiveList [data-trip="${trip.id}"] [data-shift-total]`);
+      if (element) renderShiftTotal(element, trip);
+    }
+
+    function renderArchiveTrip(trip) {
+      const totals = getTripTotals(trip);
       const isOpen = trip.id === currentTrip.id;
       const loco = trip.name.trim() && trip.loco.trim() ? `Локомотив ${trip.loco.trim()}` : '';
       const details = [
@@ -2891,6 +2983,13 @@
             <button type="button" data-action="open" class="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl transition">Відкрити</button>
             <button type="button" data-action="duplicate" title="Дублювати" aria-label="Дублювати" class="w-9 h-9 text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition"><i class="fa-regular fa-clone"></i></button>
             <button type="button" data-action="delete" title="Видалити" aria-label="Видалити" class="w-9 h-9 text-xs bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 rounded-xl transition"><i class="fa-regular fa-trash-can"></i></button>
+          </div>
+          <div class="w-full flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-slate-200" data-trip="${trip.id}">
+            ${[['shiftStart', 'Початок зміни'], ['shiftEnd', 'Кінець зміни']].map(([field, label]) => `
+              <label class="w-full sm:w-auto flex items-center justify-between gap-2 text-xs text-slate-500">${label}
+                <input type="datetime-local" data-shift="${field}" value="${trip[field]}" min="2000-01-01T00:00" max="2099-12-31T23:59" class="px-2 py-1.5 text-xs text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+              </label>`).join('')}
+            <div class="ml-auto text-xs text-slate-500">Час зміни: <span data-shift-total></span></div>
           </div>
         </div>
       `;
@@ -3269,6 +3368,9 @@
         saveState();
       });
     });
+    Object.entries(tripShiftInputs).forEach(([field, input]) => {
+      input.addEventListener('change', () => setShiftTime(currentTrip.id, field, readShiftInput(input)));
+    });
     document.getElementById('newTripBtn').addEventListener('click', startNewTrip);
     document.getElementById('archiveNewTripBtn').addEventListener('click', startNewTrip);
     document.getElementById('duplicateTripBtn').addEventListener('click', () => duplicateTrip(currentTrip.id));
@@ -3287,6 +3389,18 @@
       if (!button) return;
       const actions = { open: openTrip, duplicate: duplicateTrip, delete: deleteTrip };
       actions[button.dataset.action](button.parentElement.dataset.trip);
+    });
+    document.getElementById('archiveList').addEventListener('change', e => {
+      const field = e.target.dataset.shift;
+      if (!field) return;
+      const { trip: id } = e.target.closest('[data-trip]').dataset;
+      const value = readShiftInput(e.target);
+      setShiftTime(id, field, value);
+      if (id === currentTrip.id) tripShiftInputs[field].value = value;
+      // Redrawing the list would take the focus away while the date is being typed
+      renderArchiveShiftTotal(id === currentTrip.id ? currentTrip : trips.get(id));
+      renderArchiveSummary();
+      renderBackupStatus();
     });
     document.getElementById('backupBtn').addEventListener('click', () => backUpToFile());
     document.getElementById('backupNewFileBtn').addEventListener('click', () => backUpToFile(true));
